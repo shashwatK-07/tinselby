@@ -181,3 +181,39 @@
 @keyframes blink { 50% { opacity: 0.2; } }
 @keyframes drop-in { from { opacity: 0; transform: translateY(-12px); } }
 @keyframes digit { from { transform: translateY(-45%); opacity: 0.1; } }
+
+/* ---------- The present ---------- */
+@layer components {
+  .reveal { --s: 4px; height: 470px; overflow: hidden; display: grid; place-items: center; }
+  @media (min-width: 640px) { .reveal { --s: 5px; height: 540px; } }
+  .reveal-gift { position: absolute; bottom: 30px; left: 50%; translate: -50% 0; display: grid; justify-items: center; border: 0; background: none; padding: 0; }
+  .reveal-lid { position: relative; z-index: 1; margin-bottom: calc(-1 * var(--s)); }
+  .reveal-wrapped .reveal-gift { animation: settle 1.5s steps(3) infinite alternate; }
+  .reveal-wrapped .reveal-gift:hover .reveal-lid, .reveal-wrapped .reveal-gift:focus-visible .reveal-lid { translate: 0 calc(-2 * var(--s)); }
+  .reveal-shaking .reveal-gift { animation: rattle 620ms steps(12); }
+  .reveal-open .reveal-gift { bottom: calc(-22 * var(--s)); }
+  .reveal-open .reveal-lid { visibility: hidden; }
+  .reveal-open.fresh .reveal-gift { animation: sink 700ms 260ms cubic-bezier(0.6, 0, 0.8, 0.4) backwards; }
+  .reveal-open.fresh .reveal-lid { visibility: visible; animation: lid-off 760ms cubic-bezier(0.2, 0.7, 0.4, 1) both; }
+  .reveal-rays { position: absolute; left: 50%; bottom: -40px; width: 720px; height: 540px; margin-left: -360px; background-size: 100% 100%; image-rendering: pixelated; opacity: 0; }
+  .reveal-open .reveal-rays { opacity: 0.16; }
+  .reveal-open.fresh .reveal-rays { animation: rays 1500ms steps(12) both; }
+  .reveal-card { position: absolute; top: 50%; left: 50%; translate: -50% -56%; z-index: 2; width: max-content; max-width: calc(100% - 28px); }
+  .reveal-open.fresh .reveal-card { animation: card-up 900ms 240ms cubic-bezier(0.2, 1.15, 0.35, 1) both; }
+  .reveal-spark { position: absolute; left: 50%; bottom: 190px; z-index: 3; opacity: 0; animation: spark 900ms steps(9) both; }
+  .reveal-after { animation: drop-in 500ms 1000ms both; }
+}
+@keyframes settle { to { transform: translateY(4px); } }
+@keyframes rattle { 0%, 100% { transform: none; } 15% { transform: translateX(-8px) rotate(-3deg); } 30% { transform: translateX(8px) rotate(3deg); } 45% { transform: translateX(-10px) rotate(-4deg); } 60% { transform: translateX(10px) rotate(4deg); } 80% { transform: translateY(6px) scale(1.05, 0.94); } }
+@keyframes sink { from { bottom: 74px; } }
+@keyframes lid-off { to { transform: translate(110px, -230px) rotate(64deg); opacity: 0; } }
+@keyframes rays { 0% { opacity: 0; transform: scale(0.3); } 35% { opacity: 0.75; transform: scale(1.05); } 100% { opacity: 0.16; transform: none; } }
+@keyframes card-up { from { transform: translateY(190px) scale(0.18); opacity: 0; } 30% { opacity: 1; } }
+@keyframes spark { 0% { opacity: 1; transform: rotate(var(--a)) translateX(20px) rotate(calc(-1 * var(--a))); } 70% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateX(var(--d)) rotate(calc(-1 * var(--a))); } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-delay: 0ms !important; } }
+@layer components {
+  .page-in { animation: page-in 220ms ease-out both; }
+  .pickable { --edge: var(--color-berry-600); cursor: pointer; }
+  .pickable:hover, .pickable:focus-visible { --edge: var(--color-line); --cast: 0 0 0 6px var(--color-butter-400); }
+}
+@keyframes page-in { from { opacity: 0; transform: translateY(8px); } }
