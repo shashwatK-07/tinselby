@@ -1,4 +1,5 @@
 import { useEffect, useMemo, type ReactNode } from 'react';
+import { setMusic, useMusic } from '../lib/music';
 import { setPrefs, usePrefs } from '../lib/prefs';
 import { wallpaper } from '../pixel/scenes/rooms';
 import { Glyph } from '../pixel/Sprite';
@@ -17,14 +18,15 @@ function Switch({ on, icon, off, label, onClick }: { on: boolean; icon: GlyphNam
 }
 
 export function Header({ over, bare, children }: { over?: boolean; /** the page already shows the wordmark */ bare?: boolean; children?: ReactNode }) {
-  const { snow, sound } = usePrefs();
+  const { snow, sound } = usePrefs(), music = useMusic();
   return (
     <header className={`${over ? 'absolute inset-x-0 top-0 z-20' : 'relative'} text-paper-200`}>
       <div className="mx-auto flex max-w-6xl items-center gap-1 px-4 py-2 sm:px-6">
         <a href="#/" aria-hidden={bare} tabIndex={bare ? -1 : undefined} className={`${bare ? 'invisible' : ''} mr-auto font-carol text-[34px] leading-none text-paper-100 no-underline hover:text-butter-200`}>Tinselby</a>
         {children}
         <Switch on={snow} icon="snow" label={snow ? 'Snow is falling. Stop it' : 'Let it snow'} onClick={() => setPrefs({ snow: !snow })} />
-        <Switch on={sound} icon="sound" off="mute" label={sound ? 'Sound is on. Turn it off' : 'Turn sound on'} onClick={() => setPrefs({ sound: !sound })} />
+        <Switch on={music} icon="music" label={music ? 'Music is playing. Stop it' : 'Play music'} onClick={() => setMusic(!music)} />
+        <Switch on={sound} icon="sound" off="mute" label={sound ? 'Sound effects are on. Turn them off' : 'Turn sound effects on'} onClick={() => setPrefs({ sound: !sound })} />
       </div>
     </header>
   );

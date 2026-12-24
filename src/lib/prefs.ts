@@ -1,13 +1,13 @@
 import { useSyncExternalStore } from 'react';
 
-/** Small device-only preferences: snow and sound. */
-type Prefs = { snow: boolean; sound: boolean };
+/** Small device-only preferences: snow, music and sound effects. */
+type Prefs = { snow: boolean; music: boolean; sound: boolean };
 const KEY = 'tinselby.prefs';
 const listeners = new Set<() => void>();
 
 function load(): Prefs {
-  try { return { snow: true, sound: false, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; }
-  catch { return { snow: true, sound: false }; }
+  try { return { snow: true, music: true, sound: false, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; }
+  catch { return { snow: true, music: true, sound: false }; }
 }
 let prefs = load();
 
