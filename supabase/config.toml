@@ -1,0 +1,13 @@
+# Only the settings Tinselby needs. Everything else stays at Supabase's defaults.
+project_id = "tinselby"
+
+[auth]
+enabled = true
+site_url = "https://shashwatk-07.github.io/tinselby/"
+enable_signup = true
+# Guests are given an anonymous account on their first action. No email or password.
+enable_anonymous_sign_ins = true
+
+[auth.rate_limit]
+# New guests per hour from one network. A party on one Wi-Fi needs a little room.
+anonymous_users = 60
