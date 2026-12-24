@@ -3,7 +3,7 @@ import { glyphUrl, parcelUrl, spriteUrl } from './draw';
 import type { Scarf } from './palette';
 import { grid, type GlyphName, type SpriteName } from './sprites';
 
-const px: CSSProperties = { imageRendering: 'pixelated', flexShrink: 0, display: 'inline-block' };
+const px: CSSProperties = { imageRendering: 'pixelated' };
 
 type Common = { scale?: number; className?: string; style?: CSSProperties; label?: string };
 const a11y = (label?: string) => (label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true as const });
@@ -14,20 +14,20 @@ export function Sprite({ name, scarf, scale = 3, idle, className = '', style, la
   const g = grid(name);
   const w = g[0].length * scale, h = g.length * scale;
   return (
-    <span {...a11y(label)} className={`${idle ? 'sprite-idle' : ''} ${className}`}
+    <span {...a11y(label)} className={`art ${idle ? 'sprite-idle' : ''} ${className}`}
       style={{ ...px, width: w, height: h, backgroundImage: `url(${spriteUrl(name, scarf)})`,
         backgroundSize: `${w * 2}px ${h}px`, ['--strip' as string]: `${-w * 2}px`, ...style }} />
   );
 }
 
 export function Parcel({ wrap, scale = 3, className = '', style, label }: Common & { wrap: number }) {
-  return <span {...a11y(label)} className={className}
+  return <span {...a11y(label)} className={`art ${className}`}
     style={{ ...px, width: 16 * scale, height: 16 * scale, background: `url(${parcelUrl(wrap)}) 0 0 / 100% 100%`, ...style }} />;
 }
 
 /** One-bit icon in the current text colour. */
 export function Glyph({ name, scale = 2, className = '', style, label }: Common & { name: GlyphName }) {
   const mask = `url(${glyphUrl(name)}) 0 0 / 100% 100%`;
-  return <span {...a11y(label)} className={className}
+  return <span {...a11y(label)} className={`art ${className}`}
     style={{ ...px, width: 10 * scale, height: 10 * scale, background: 'currentColor', mask, WebkitMask: mask, ...style }} />;
 }

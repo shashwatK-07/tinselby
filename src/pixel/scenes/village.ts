@@ -18,6 +18,9 @@ export function villageLayout(w: number, h: number) {
   };
 }
 
+/** The tree shrinks on short screens so its star never hides behind the title. */
+const treeHeight = (w: number, ground: number) => (w < 260 ? clamp(ground - 40, 60, 92) : clamp(ground - 96, 54, 84));
+
 function hut(ctx: Ctx, x: number, ground: number, w: number, h: number, wall: string, roof: string, lit: boolean, seed: number) {
   const r = rng(seed);
   box(ctx, x, ground - h, w, h, wall);
@@ -134,12 +137,14 @@ function backdrop(w: number, h: number) {
   ditheredSky(ctx, w, ground, ['#1f2b3d', '#2b3a50', '#3f4a66', '#66597b', '#9a6f82', '#d39a86', '#eccb92']);
   const r = rng(9);
   for (let i = 0; i < (w * h) / 420; i++) box(ctx, r() * w, r() ** 1.6 * ground * 0.6, 1, 1, i % 4 ? '#8fa0ba' : '#f6e3b0');
-  // moon
+  // moon, when there is sky enough for one
+  if (h > 130) {
   const mx = Math.round(w * (w < 260 ? 0.84 : 0.86)), my = Math.round(clamp(h * 0.17, 16, 40)), mr = w < 260 ? 9 : 13;
   for (let y = -mr; y <= mr; y++) for (let x = -mr; x <= mr; x++) {
     if (x * x + y * y < mr * mr) box(ctx, mx + x, my + y, 1, 1, x * 0.7 + y > mr * 0.45 ? '#e2c795' : '#f6e8c4');
   }
   [[-4, -3, 3], [3, 1, 2], [-1, 5, 2], [4, -5, 2]].forEach(([x, y, s]) => box(ctx, mx + x, my + y, s, s, '#e2c795'));
+  }
   // hills, back to front
   hills(ctx, w, ground - 6, 44, 4, '#7b6a86', '#a88a98');
   hills(ctx, w, ground - 1, 34, 8, '#566079', '#8b93ab');
@@ -159,8 +164,8 @@ function backdrop(w: number, h: number) {
     for (const cx of [post.x + 37, trade.x + 42]) for (let k = -hw; k < hw; k++) if (bayer2(cx + k, ground + y)) box(ctx, cx + k, ground + y, 1, 1, '#c6d5de');
   }
   // the town tree
-  const th = w < 260 ? 92 : 84;
-  if (h > 80) pine(ctx, c, ground + (w < 260 ? -6 : 5), Math.min(th, ground - 6), { dark: '#1d3d32', mid: '#2f5a47', light: '#477a5e', snow: '#f7f8f4', line: INK.k }, 21);
+  const th = treeHeight(w, ground);
+  if (h > 80) pine(ctx, c, ground + (w < 260 ? -6 : 5), th, { dark: '#1d3d32', mid: '#2f5a47', light: '#477a5e', snow: '#f7f8f4', line: INK.k }, 21);
   cache.set(id, cv);
   if (cache.size > 6) cache.delete(cache.keys().next().value!);
   return cv;
@@ -174,7 +179,7 @@ export function paintVillage(ctx: Ctx, { w, h, t, snow }: Frame, awake: Door = n
   const r = rng(31);
   for (let i = 0; i < 9; i++) { const x = r() * w, y = r() * ground * 0.38, on = (Math.floor(t / 7) + i * 3) % 11; if (on < 2) { box(ctx, x - 1, y, 3, 1, '#f6e3b0'); box(ctx, x, y - 1, 1, 3, '#f6e3b0'); } }
   // tree lights
-  const small = w < 260, th = Math.min(small ? 92 : 84, ground - 6), foot = ground + (small ? -6 : 5);
+  const small = w < 260, th = treeHeight(w, ground), foot = ground + (small ? -6 : 5);
   if (h > 80) {
     const q = rng(12);
     for (let i = 0; i < 38; i++) {
