@@ -109,7 +109,8 @@ export default function Landing() {
         <Hero>
           <div className="mx-auto max-w-4xl px-5 pt-[clamp(56px,11svh,112px)] text-center text-paper-100">
             <h1 className="font-carol text-[clamp(84px,min(17vw,23svh),168px)] leading-[0.82] [text-shadow:0_4px_0_#1b2635,0_8px_0_rgb(27_38_53/0.45)]">Tinselby</h1>
-            <p className="mt-4 font-pixel text-[clamp(26px,4.4vw,38px)] leading-[1.05] [text-shadow:0_2px_0_#1b2635]">Good things come in little packages.</p>
+            <p className="mt-[clamp(-14px,calc(4px-1.4vw),-2px)] font-pixel text-[clamp(20px,2.4vw,25px)] leading-none text-butter-200 [text-shadow:0_2px_0_#1b2635]">By Shash</p>
+            <p className="mt-1.5 font-pixel text-[clamp(26px,4.4vw,38px)] leading-[1.05] [text-shadow:0_2px_0_#1b2635]">Good things come in little packages.</p>
             <div className="pointer-events-auto mt-6 flex flex-wrap justify-center gap-2">
               <LinkButton href="#/new" tone="berry" icon="gift">Start an exchange</LinkButton>
               <LinkButton href="#/join" icon="key">I have a code</LinkButton>
