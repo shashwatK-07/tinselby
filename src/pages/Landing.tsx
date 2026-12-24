@@ -6,7 +6,7 @@ import type { Summary } from '../lib/types';
 import type { Scarf } from '../pixel/palette';
 import { Stage, stageScale } from '../pixel/Stage';
 import { paintPostOffice, paintTradingPost, type Guest } from '../pixel/scenes/rooms';
-import { paintVillage, villageLayout, type Door } from '../pixel/scenes/village';
+import { paintVillage, villageLayout, villageSurface, type Door } from '../pixel/scenes/village';
 import type { VillagerName } from '../pixel/sprites';
 import { Button, Glyph, LinkButton, Sprite, TownClock, Window } from '../ui/kit';
 import { Footer, Header, Wall } from '../ui/Shell';
@@ -41,7 +41,7 @@ function Hero({ children }: { children: ReactNode }) {
   };
   return (
     <div ref={ref} className="relative h-[max(600px,min(94svh,900px))]">
-      <Stage className="h-full w-full" scale={heroScale} label="A small snowy village at dusk. A green post office and a wooden trading post stand either side of a lit Christmas tree while villagers carry presents through the snow."
+      <Stage className="h-full w-full" scale={heroScale} surface={villageSurface} label="A small snowy village at dusk. A green post office and a wooden trading post stand either side of a lit Christmas tree while villagers carry presents through the snow."
         paint={(c, f) => paintVillage(c, f, awake)}>
         {size.w > 0 && <>{door('post', '#/new/santa', 'The Post Office', 'Secret Santa')}{door('trade', '#/new/elephant', 'The Trading Post', 'White Elephant')}</>}
       </Stage>

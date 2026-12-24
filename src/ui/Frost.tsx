@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useMotionPrefs } from '../lib/prefs';
 import { drip, shatter } from '../lib/sfx';
+import { ledges } from '../pixel/ledges';
 import { makeCanvas } from '../pixel/draw';
 import { drawLip, drawSpike, FLAME, growSpikes, ICE, LIP, reach, torches, type Clear, type Spike } from '../pixel/ice';
 
@@ -41,8 +42,8 @@ export function Ice({ max: most = 18, className = 'top-0' }: { max?: number; cla
   return snow ? <span aria-hidden="true" className={`pointer-events-none absolute inset-x-0 overflow-hidden ${className}`}><canvas ref={ref} className="block max-w-none" style={{ imageRendering: 'pixelated' }} /></span> : null;
 }
 
-type Bit = { kind: 'drop' | 'ember' | 'shard'; x: number; y: number; vx: number; vy: number; age: number; life: number; size: number; color: string };
-type Faller = { art: HTMLCanvasElement; x: number; y: number; vy: number; vx: number; spin: number; turn: number; age: number; heat: number; size: number; from: number };
+type Bit = { kind: 'drop' | 'ember' | 'shard'; x: number; y: number; vx: number; vy: number; age: number; life: number; size: number; color: string; /** where it started, and how deep into the snow it settles */ from: number; sink: number };
+type Faller = { art: HTMLCanvasElement; x: number; y: number; vy: number; vx: number; spin: number; turn: number; age: number; heat: number; size: number; from: number; sink: number };
 const ICES = ['#f2fafd', '#cfe9f5', '#a8d6ec', '#7fb6d8', '#68a0c8'], FIRES = ['#fff3c4', '#f6c453', '#e07b39'];
 const REGROW = 12;
 const any = (a: number, b: number) => a + Math.random() * (b - a);
@@ -73,9 +74,21 @@ export function FrostLayer() {
       if (lit && lit !== el) lit.style.removeProperty('cursor');
       lit = el; frame = f; el?.style.setProperty('cursor', cursors[f], 'important');
     };
-    const smash = (f: Faller) => {
+    let grounds: { left: number; top: number; scale: number; tops: number[]; give: number[] }[] = [];
+    /** The first roof, treetop or patch of snow below something that started at `from`, else the window's edge. */
+    const floor = (x: number, from: number, sink: number, slack = 0) => {
+      let y = canvas.height;
+      for (const g of grounds) {
+        const i = Math.floor((x * ICE - g.left) / g.scale), t = g.tops[i];
+        if (t === undefined) continue;
+        const edge = (g.top + t * g.scale) / ICE, give = (g.give[i] * g.scale) / ICE;
+        if (from <= edge + slack + (slack && give)) y = Math.min(y, edge + give * sink);
+      }
+      return y;
+    };
+    const smash = (f: Faller, y: number) => {
       const n = 14 + Math.round(f.size * 1.7);
-      for (let i = 0; i < n; i++) bits.push({ kind: 'shard', x: f.x + any(-2, 2), y: Math.min(f.y, canvas.height - 2), vx: any(-55, 55), vy: any(-95, -15), age: 0, life: any(0.5, 1.15), size: i < n / 4 ? 3 : i < n / 2 ? 2 : 1, color: ICES[i % ICES.length] });
+      for (let i = 0; i < n; i++) bits.push({ kind: 'shard', x: f.x + any(-2, 2), y: Math.min(y, canvas.height) - 2, from: y - 2, sink: Math.max(0, Math.min(1, f.sink + any(-0.2, 0.2))), vx: any(-55, 55), vy: any(-95, -15), age: 0, life: any(0.5, 1.15), size: i < n / 4 ? 3 : i < n / 2 ? 2 : 1, color: ICES[i % ICES.length] });
       shatter(f.size);
     };
     const warm = (dt: number, x: number, y: number, hot: boolean) => {
@@ -95,13 +108,13 @@ export function FrostLayer() {
           const fx = cx / ICE, fy = tip / ICE;
           if (s.heat > 0.2 && d < 30 && (s.drip -= dt) <= 0) {
             s.drip = any(0.18, 0.5) * (1.4 - s.heat);
-            bits.push({ kind: 'drop', x: fx, y: fy, vx: 0, vy: 4, age: 0, life: 4, size: s.len > 6 ? 2 : 1, color: ICES[1 + Math.floor(Math.random() * 2)] });
+            bits.push({ kind: 'drop', x: fx, y: fy, from: fy, sink: Math.random(), vx: 0, vy: 4, age: 0, life: 4, size: s.len > 6 ? 2 : 1, color: ICES[1 + Math.floor(Math.random() * 2)] });
             if (plip <= 0) { drip(); plip = 0.16; }
           }
           if (s.heat >= 1) {
             const len = reach(s), box = Math.max(len, s.w) + 2, [c, cc] = makeCanvas(box, box);
             drawSpike(cc, s, Math.floor((box - s.w) / 2), Math.floor((box - len) / 2));
-            fallers.push({ art: c, x: fx, y: top / ICE + len / 2, vy: 8, vx: any(-5, 5), spin: any(1.5, 4) * (Math.random() < 0.5 ? -1 : 1), turn: 0, age: 0, heat: 0, size: s.len, from: top / ICE + len / 2 });
+            fallers.push({ art: c, x: fx, y: top / ICE + len / 2, vy: 8, vx: any(-5, 5), spin: any(1.5, 4) * (Math.random() < 0.5 ? -1 : 1), turn: 0, age: 0, heat: 0, size: s.len, from: top / ICE + len / 2, sink: Math.random() });
             s.heat = 0; s.grown = 0; s.gone = 0;
           }
         }
@@ -113,18 +126,21 @@ export function FrostLayer() {
       const hot = near(), x = at?.x ?? 0, y = at?.y ?? 0, tx = x / ICE, ty = y / ICE;
       hold(hot && !at!.touch ? (at!.target as HTMLElement) : null);
       warm(dt, x, y, hot);
+      grounds = fallers.length || bits.length ? [...ledges].map((l) => { const b = l.canvas.getBoundingClientRect(); return { left: b.left, top: b.top, scale: l.scale, tops: l.surface.top, give: l.surface.give }; }) : [];
       ctx.clearRect(0, 0, W, H);
       if (hot) {
         const flick = Math.round(Math.sin(clock * 23) + Math.sin(clock * 37));
         for (const [r, a] of [[24, 0.07], [16, 0.1], [9, 0.16]] as const) { ctx.fillStyle = `rgba(244,150,62,${a})`; disc(ctx, tx, ty, r + flick, r > 9); }
-        if ((spark -= dt) <= 0) { spark = any(0.04, 0.11); bits.push({ kind: 'ember', x: tx + any(-2, 2), y: ty - 1, vx: any(-5, 5), vy: any(-26, -12), age: 0, life: any(0.4, 1), size: 1, color: FIRES[Math.floor(Math.random() * 3)] }); }
+        if ((spark -= dt) <= 0) { spark = any(0.04, 0.11); bits.push({ kind: 'ember', x: tx + any(-2, 2), y: ty - 1, from: 0, sink: 0, vx: any(-5, 5), vy: any(-26, -12), age: 0, life: any(0.4, 1), size: 1, color: FIRES[Math.floor(Math.random() * 3)] }); }
         if (at!.touch) ctx.drawImage(art[Math.floor(clock * 9) % art.length], 0, 0, 32, 32, Math.round(tx) - FLAME, Math.round(ty) - FLAME, 16, 16);
       }
       fallers = fallers.filter((f) => {
         f.age += dt; f.vy += 330 * dt; f.y += f.vy * dt; f.x += f.vx * dt; f.turn += f.spin * dt;
         // Follow it down with the flame and it bursts before it lands.
         if (at) f.heat += f.y - f.from > 26 && Math.hypot(tx - f.x, ty - f.y) < 9 ? dt : 0;
-        if (f.y + f.size / 2 >= H || f.heat > 0.05) { smash(f); return false; }
+        const land = floor(f.x, f.from, f.sink);
+        if (f.y + f.size / 2 >= land && f.age > 0.1) { smash(f, land); return false; }
+        if (f.heat > 0.05) { smash(f, f.y); return false; }
         ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(Math.round(f.x), Math.round(f.y)); ctx.rotate(Math.round(f.turn / (Math.PI / 8)) * (Math.PI / 8));
         ctx.drawImage(f.art, -Math.floor(f.art.width / 2), -Math.floor(f.art.height / 2)); ctx.restore();
         return true;
@@ -134,9 +150,10 @@ export function FrostLayer() {
         b.age += dt; if (b.age > b.life) return false;
         b.vy += (b.kind === 'ember' ? -6 : b.kind === 'drop' ? 260 : 300) * dt; b.x += b.vx * dt; b.y += b.vy * dt;
         if (b.kind === 'ember') b.x += Math.sin(b.age * 9 + b.life * 20) * dt * 9;
-        if (b.y >= H - 1 && b.kind !== 'ember') {
-          if (b.kind === 'drop') { for (const vx of [-14, 12]) splash.push({ ...b, kind: 'shard', size: 1, y: H - 2, vx, vy: -30, age: 0, life: 0.25 }); return false; }
-          b.y = H - 1; b.vy *= -0.35; b.vx *= 0.6;
+        const land = b.kind === 'ember' ? H : floor(b.x, b.from, b.sink, b.kind === 'shard' ? 8 : 0);
+        if (b.y >= land - 1 && b.kind !== 'ember') {
+          if (b.kind === 'drop') { for (const vx of [-14, 12]) splash.push({ ...b, kind: 'shard', size: 1, y: land - 2, from: land - 2, vx, vy: -30, age: 0, life: 0.25 }); return false; }
+          b.y = land - 1; b.vy *= -0.35; b.vx *= 0.6;
         }
         ctx.globalAlpha = b.kind === 'drop' ? 0.95 : Math.ceil((1 - b.age / b.life) * 4) / 4;
         ctx.fillStyle = b.kind === 'shard' && Math.random() < 0.18 ? '#ffffff' : b.color;

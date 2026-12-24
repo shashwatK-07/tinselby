@@ -4,7 +4,7 @@ import { CURRENCIES, budget, longDate, toLocalInput } from '../lib/format';
 import { go } from '../lib/router';
 import type { Kind, Profile } from '../lib/types';
 import { Stage } from '../pixel/Stage';
-import { paintVillage } from '../pixel/scenes/village';
+import { paintVillage, villageSurface } from '../pixel/scenes/village';
 import { ProfileFields, blankProfile, validEmail } from '../ui/ProfileForm';
 import { DEFAULT_RULES, ElephantRulesEditor } from '../ui/Rules';
 import { Button, Field, Glyph, Rule, Sprite, Stepper, Toggle } from '../ui/kit';
@@ -14,7 +14,7 @@ import { say, sayOops } from '../ui/Toasts';
 export function Doorstep({ children }: { children?: ReactNode }) {
   return (
     <div className="relative">
-      <Stage className="h-[250px] sm:h-[330px]" label="The village at dusk, snow falling." scale={(w) => (w < 640 ? 2 : 3)} paint={(c, f) => paintVillage(c, f)}>{children}</Stage>
+      <Stage className="h-[250px] sm:h-[330px]" surface={villageSurface} label="The village at dusk, snow falling." scale={(w) => (w < 640 ? 2 : 3)} paint={(c, f) => paintVillage(c, f)}>{children}</Stage>
       <Header over />
     </div>
   );

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { growSpikes, reach } from '../../src/pixel/ice';
+import { villageLayout, villageSurface } from '../../src/pixel/scenes/village';
 
 describe('icicles', () => {
   it('stay on the ledge, apart from each other, and short above anything readable', () => {
@@ -18,5 +19,16 @@ describe('icicles', () => {
     const s = { x: 0, w: 5, len: 14, heat: 0, grown: 1, gone: 0, drip: 0 };
     expect(reach({ ...s, heat: 1 })).toBeLessThan(reach(s));
     expect(reach({ ...s, grown: 0.1 })).toBeLessThan(3);
+  });
+});
+
+describe('where ice lands', () => {
+  it.each([[180, 370], [300, 238], [400, 230], [180, 125], [640, 225]])('has a roof, a stall and snow at %i by %i', (w, h) => {
+    const { ground, post, trade } = villageLayout(w, h), { top, give } = villageSurface(w, h);
+    expect(top).toHaveLength(w);
+    expect(top[Math.min(w - 1, Math.max(0, post.x + 37))]).toBe(ground - 62);
+    expect(top[Math.min(w - 1, trade.x + 42)]).toBe(ground - 58);
+    expect(top.some((y, x) => y === ground && give[x] > 1)).toBe(true);
+    top.forEach((y, x) => { expect(Number.isFinite(y)).toBe(true); expect(y + give[x]).toBeLessThan(h); });
   });
 });

@@ -1,5 +1,6 @@
 import { makeCanvas, stamp, type Ctx } from '../draw';
 import { INK } from '../palette';
+import type { Surface } from '../ledges';
 import type { Frame } from '../Stage';
 import { box, clamp, ditheredSky, framed, glow, hills, lettering, lights, pine, rng, snowcap, snowfall, tinyParcel, window_ } from './kit';
 
@@ -21,6 +22,23 @@ export function villageLayout(w: number, h: number) {
 
 /** The tree shrinks on short screens so its star never hides behind the title. */
 const treeHeight = (w: number, ground: number) => (w < 260 ? clamp(ground - 40, 60, 92) : clamp(ground - 118, 42, 84));
+
+/** The skyline something falls onto: roofs, chimney, tree, and the snow in front of them. */
+export function villageSurface(w: number, h: number): Surface {
+  const { ground, c, post, trade } = villageLayout(w, h);
+  const top = Array.from({ length: w }, () => ground), give = top.map(() => Math.min(16, h - ground - 8));
+  const ledge = (from: number, to: number, y: (x: number) => number) => {
+    for (let x = Math.max(0, from); x < Math.min(w, to); x++) if (y(x) < top[x]) { top[x] = y(x); give[x] = 1; }
+  };
+  const gable = post.x + 37, foot = ground + (w < 260 ? -6 : 5), th = treeHeight(w, ground);
+  if (h > 80) ledge(c - Math.round(th * 0.28), c + Math.round(th * 0.28), (x) => Math.round(foot - th + Math.abs(x - c) * 3));
+  ledge(gable - 38, gable + 38, (x) => ground - 62 + Math.max(0, Math.ceil((Math.abs(x - gable) - 3) / 1.16)));
+  ledge(post.x + 52, post.x + 63, () => ground - 64);
+  ledge(post.x - 6, post.x + 6, () => ground - 17);
+  ledge(trade.x + 1, trade.x + 83, () => ground - 46);
+  ledge(trade.x + 17, trade.x + 67, () => ground - 58);
+  return { top, give };
+}
 
 function hut(ctx: Ctx, x: number, ground: number, w: number, h: number, wall: string, roof: string, lit: boolean, seed: number) {
   const r = rng(seed);
