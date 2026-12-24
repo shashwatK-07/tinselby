@@ -11,7 +11,7 @@ export function InviteCard({ view }: { view: View }) {
   const x = view.exchange, link = absolute(`/join/${x.code}`);
   return (
     <div className="grid justify-items-center gap-4 text-center">
-      <p className="max-w-sm">Send the link to a group chat, or read the code out loud.</p>
+      <p className="max-w-sm">{api.mode === 'practice' ? 'This is a practice invitation, so it only opens in this browser. To see it arrive, pick “A new guest…” in the ribbon up top.' : 'Send the link to a group chat, or read the code out loud.'}</p>
       <p className="pix px-5 pt-3 pb-2 font-pixel text-[clamp(40px,12vw,52px)] leading-none tracking-[0.04em] whitespace-nowrap select-all" style={{ ['--fill' as string]: 'var(--color-butter-200)' }}>{x.code}</p>
       <div className="flex flex-wrap justify-center gap-1">
         <CopyButton tone="berry" text={link} share={{ title: x.name, text: `You’re invited to ${x.name}. Code ${x.code}` }}>Share the link</CopyButton>
