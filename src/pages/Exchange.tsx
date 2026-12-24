@@ -23,9 +23,16 @@ const roomScale = (w: number) => (w < 640 ? 2 : 3);
 export default function Exchange({ id, tab }: { id: string; tab?: string }) {
   const [view, setView] = useState<View | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const reload = useCallback(async () => { const v = await api.view(id); setView(v); setError(null); }, [id]);
+  // Replies can arrive out of order on a slow connection; only a newer one may replace what's shown.
+  const asked = useRef(0), shown = useRef(0);
+  const reload = useCallback(async () => {
+    const n = ++asked.current, v = await api.view(id);
+    if (n < shown.current) return;
+    shown.current = n; setView(v); setError(null);
+  }, [id]);
   useEffect(() => {
     setView(null);
+    shown.current = asked.current + 1; // ignore anything still in flight for another exchange
     const pull = () => reload().catch((e) => setError(e.message));
     void pull();
     return api.watch(id, pull);
@@ -46,7 +53,7 @@ export default function Exchange({ id, tab }: { id: string; tab?: string }) {
     <Wall place="town"><div className="bg-night-800"><Header /></div><main className="mx-auto w-full max-w-xl px-3 pt-10"><Window title="Lost in the snow" icon="search"><Empty sprite={<Sprite name="snowman" scale={5} idle />} title="We can’t find that exchange">{error}</Empty><div className="flex flex-wrap justify-center"><LinkButton href="#/join" tone="berry" icon="key">Enter a code</LinkButton><LinkButton href="#/">Back to town</LinkButton></div></Window></main></Wall>
   );
   if (!view) return <Wall place="trade"><Header /><Loading dark>Finding your exchange…</Loading></Wall>;
-  return <Room view={view} reload={reload} tab={tab} />;
+  return <Room key={view.me} view={view} reload={reload} tab={tab} />;
 }
 
 type Tab = { id: string; name: string; icon: GlyphName };
