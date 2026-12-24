@@ -38,11 +38,11 @@ With no settings you get the practice town. To use a real backend, copy `.env.ex
    ```sh
    npx supabase login
    npx supabase link --project-ref YOUR_PROJECT_REF
-   npx supabase db push
+   npx supabase db push --remote
    npx supabase config push
    ```
 
-   `config push` shows what will change before it applies anything. The setting that matters is **anonymous sign-ins**. You can also switch it on by hand under Authentication → Sign In / Providers. If you host the site somewhere else, change `site_url` in `supabase/config.toml` first.
+   `--remote` matters: without it, recent versions of the tool look for a database on your own computer. `config push` shows what will change before it applies anything. The setting that matters is **anonymous sign-ins**. You can also switch it on by hand under Authentication → Sign In / Providers. If you host the site somewhere else, change `site_url` in `supabase/config.toml` first.
 3. In Supabase, open the project's API settings and copy the project URL and the **anon** (or **publishable**) key.
 
    > Never use the `service_role` or secret key here. It ignores every privacy rule, and anything given to the build ends up in public JavaScript.
