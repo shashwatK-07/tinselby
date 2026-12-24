@@ -32,13 +32,13 @@ export function Panel({ className = '', children, style, as: As = 'section' }: {
 }
 
 /** Paper panel with a coloured title bar. */
-export function Window({ title, icon, bar, children, className = '', body = 'p-5 sm:p-6', aside }:
-  { title: string; icon?: GlyphName; bar?: string; children: ReactNode; className?: string; body?: string; aside?: ReactNode }) {
+export function Window({ title, icon, bar, children, className = '', body = 'p-5 sm:p-6', aside, level: Title = 'h2' }:
+  { title: string; icon?: GlyphName; bar?: string; children: ReactNode; className?: string; body?: string; aside?: ReactNode; level?: 'h1' | 'h2' }) {
   return (
     <section className={`pix window ${className}`} style={bar ? ({ '--bar': bar } as CSSProperties) : undefined}>
       <header className="bar">
         {icon && <Glyph name={icon} scale={2} />}
-        <h2 className="flex-1 pt-0.5 text-[22px]">{title}</h2>
+        <Title className="flex-1 pt-0.5 text-[22px]">{title}</Title>
         {aside}
       </header>
       <div className={`${body} flex-1`}>{children}</div>

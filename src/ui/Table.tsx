@@ -97,7 +97,7 @@ export function TradingTable({ view: v, reload }: { view: View; reload: () => Pr
           {v.is_host && !mineNow && game.phase === 'turns' && !displaced && game.turn < game.order.length - 1 && <Button small busy={busy} onClick={() => act('skip', null)}>Send to the back</Button>}
         </section>
 
-        <ol className="no-bar flex gap-1 overflow-x-auto pt-3 pb-1 text-paper-200" aria-label="Turn order">
+        <ol className="no-bar flex gap-1 overflow-x-auto pt-3 pb-1 text-paper-200" aria-label="Turn order" tabIndex={0}>
           {order.map((p, i) => {
             const now = p.id === game.active_id, past = done || i < game.turn || game.phase === 'final';
             return <li key={p.id} className="relative flex min-w-[74px] flex-col items-center gap-1 px-1" aria-current={now || undefined}>

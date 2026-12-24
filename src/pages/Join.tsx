@@ -26,7 +26,7 @@ export default function Join({ code }: { code?: string }) {
       <Doorstep />
       <main className="relative z-10 mx-auto -mt-14 w-full max-w-2xl px-3 sm:-mt-20 sm:px-6">
         {!code || error ? (
-          <Window title="Knock knock" icon="door" bar="var(--color-pine-500)">
+          <Window level="h1" title="Knock knock" icon="door" bar="var(--color-pine-500)">
             {error && <div className="mb-6"><Empty sprite={<Sprite name="snowman" scale={5} idle />} title="Nobody answered">{error}</Empty><Rule className="mt-3" /></div>}
             <CodeEntry autoFocus={!code} />
           </Window>

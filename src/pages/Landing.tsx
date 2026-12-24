@@ -139,7 +139,7 @@ export default function Landing() {
 
         <section aria-label="Two ways to play" className="grid gap-5 pt-6 md:grid-cols-2 md:gap-7"><Mode kind="santa" /><Mode kind="elephant" /></section>
 
-        <section className="grid items-center gap-8 pt-14 md:grid-cols-[1.1fr_1fr] md:gap-12">
+        <section className="grid items-center gap-8 pt-14 lg:grid-cols-[1.1fr_1fr] lg:gap-12">
           <Window title="Got an invitation?" icon="key" bar="var(--color-pine-500)"><CodeEntry /></Window>
           <div className="text-center">
             {next ? <TownClock to={next.event_at} title={next.name} /> : (
