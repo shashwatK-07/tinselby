@@ -4,15 +4,21 @@ import { absolute, go } from '../lib/router';
 import type { View } from '../lib/types';
 import { Button, CopyButton, Glyph, Modal, Sprite, Tag, Window } from './kit';
 import { ProfileForm } from './ProfileForm';
+import { QrCode } from './QrCode';
 import { say, sayOops } from './Toasts';
 import { Wishlist } from './Wishlist';
 
 export function InviteCard({ view }: { view: View }) {
   const x = view.exchange, link = absolute(`/join/${x.code}`);
+  // Practice invitations can't leave this browser, so a code for someone else's camera would lead nowhere.
+  const scannable = api.mode === 'live' && x.status === 'open';
   return (
     <div className="grid justify-items-center gap-4 text-center">
-      <p className="max-w-sm">{api.mode === 'practice' ? 'This is a practice invitation, so it only opens in this browser. To see it arrive, pick “A new guest…” in the ribbon up top.' : 'Send the link to a group chat, or read the code out loud.'}</p>
-      <p className="pix px-5 pt-3 pb-2 font-pixel text-[clamp(40px,12vw,52px)] leading-none tracking-[0.04em] whitespace-nowrap select-all" style={{ ['--fill' as string]: 'var(--color-butter-200)' }}>{x.code}</p>
+      <p className="max-w-sm">{api.mode === 'practice' ? 'This is a practice invitation, so it only opens in this browser. To see it arrive, pick “A new guest…” in the ribbon up top.' : scannable ? 'Send the link to a group chat, read the code out loud, or let someone scan the square.' : 'Send the link to a group chat, or read the code out loud.'}</p>
+      <div className="flex flex-wrap items-center justify-center gap-4">
+        <p className="pix px-5 pt-3 pb-2 font-pixel text-[clamp(40px,12vw,52px)] leading-none tracking-[0.04em] whitespace-nowrap select-all" style={{ ['--fill' as string]: 'var(--color-butter-200)' }}>{x.code}</p>
+        {scannable && <QrCode text={link} label={`QR code that opens the invitation to ${x.name}`} />}
+      </div>
       <div className="flex flex-wrap justify-center gap-1">
         <CopyButton tone="berry" text={link} share={{ title: x.name, text: `You’re invited to ${x.name}. Code ${x.code}` }}>Share the link</CopyButton>
         <CopyButton text={x.code}>Copy the code</CopyButton>
