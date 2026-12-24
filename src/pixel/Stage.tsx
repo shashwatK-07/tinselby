@@ -15,7 +15,7 @@ export const stageScale = (cssWidth: number) => (cssWidth < 640 ? 2 : cssWidth <
  * visible, and holds a single frame when the visitor prefers reduced motion.
  */
 export function Stage({ paint, className = '', label, scale, children }: {
-  paint: Painter; className?: string; label: string; scale?: (w: number) => number; children?: ReactNode;
+  paint: Painter; className?: string; label: string; scale?: (w: number, h: number) => number; children?: ReactNode;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -28,7 +28,7 @@ export function Stage({ paint, className = '', label, scale, children }: {
     let t = 240, visible = true, timer = 0, w = 0, h = 0;
     const draw = () => { if (w && h) painter.current(ctx, { w, h, t, snow }); };
     const fit = () => {
-      const s = (scale ?? stageScale)(el.clientWidth);
+      const s = (scale ?? stageScale)(el.clientWidth, el.clientHeight);
       w = Math.ceil(el.clientWidth / s); h = Math.ceil(el.clientHeight / s);
       if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
       cv.style.width = `${w * s}px`; cv.style.height = `${h * s}px`;

@@ -14,6 +14,8 @@ import { Footer, Header, Wall } from '../ui/Shell';
 const guests = (...g: [VillagerName, Scarf][]): Guest[] => g.map(([villager, scarf]) => ({ villager, scarf }));
 const POST_GUESTS = guests(['fox', 'midnight'], ['cat', 'plum'], ['robin', 'evergreen'], ['snowman', 'butter']);
 const TRADE_GUESTS = guests(['bear', 'butter'], ['reindeer', 'cranberry'], ['gingerbread', 'sage'], ['penguin', 'cranberry']);
+/** Short laptop windows get smaller buildings, so the title keeps the sky to itself. */
+const heroScale = (w: number, h: number) => (h < 780 ? Math.min(3, stageScale(w)) : stageScale(w));
 const roomScale = (w: number) => (w < 420 ? 2 : 3);
 
 function Hero({ children }: { children: ReactNode }) {
@@ -25,7 +27,7 @@ function Hero({ children }: { children: ReactNode }) {
     ro.observe(ref.current!);
     return () => ro.disconnect();
   }, []);
-  const s = stageScale(size.w);
+  const s = heroScale(size.w, size.h);
   const at = villageLayout(Math.ceil(size.w / s), Math.ceil(size.h / s));
   const door = (which: Exclude<Door, null>, href: string, label: string, hint: string) => {
     const b = at[which];
@@ -39,7 +41,7 @@ function Hero({ children }: { children: ReactNode }) {
   };
   return (
     <div ref={ref} className="relative h-[max(600px,min(94svh,900px))]">
-      <Stage className="h-full w-full" label="A small snowy village at dusk. A green post office and a wooden trading post stand either side of a lit Christmas tree while villagers carry presents through the snow."
+      <Stage className="h-full w-full" scale={heroScale} label="A small snowy village at dusk. A green post office and a wooden trading post stand either side of a lit Christmas tree while villagers carry presents through the snow."
         paint={(c, f) => paintVillage(c, f, awake)}>
         {size.w > 0 && <>{door('post', '#/new/santa', 'The Post Office', 'Secret Santa')}{door('trade', '#/new/elephant', 'The Trading Post', 'White Elephant')}</>}
       </Stage>
@@ -105,8 +107,8 @@ export default function Landing() {
     <Wall place="town">
       <div className="relative">
         <Hero>
-          <div className="mx-auto max-w-4xl px-5 pt-[clamp(64px,11svh,112px)] text-center text-paper-100">
-            <h1 className="font-carol text-[clamp(84px,17vw,168px)] leading-[0.82] [text-shadow:0_4px_0_#1b2635,0_8px_0_rgb(27_38_53/0.45)]">Tinselby</h1>
+          <div className="mx-auto max-w-4xl px-5 pt-[clamp(56px,11svh,112px)] text-center text-paper-100">
+            <h1 className="font-carol text-[clamp(84px,min(17vw,23svh),168px)] leading-[0.82] [text-shadow:0_4px_0_#1b2635,0_8px_0_rgb(27_38_53/0.45)]">Tinselby</h1>
             <p className="mt-4 font-pixel text-[clamp(26px,4.4vw,38px)] leading-[1.05] [text-shadow:0_2px_0_#1b2635]">Good things come in little packages.</p>
             <div className="pointer-events-auto mt-6 flex flex-wrap justify-center gap-2">
               <LinkButton href="#/new" tone="berry" icon="gift">Start an exchange</LinkButton>

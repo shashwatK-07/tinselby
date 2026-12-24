@@ -10,7 +10,8 @@ export type Door = 'post' | 'trade' | null;
 export function villageLayout(w: number, h: number) {
   const ground = h - (w < 260 ? 30 : 34);
   const c = Math.round(w / 2);
-  const gap = clamp(Math.round((w - 164) / 6), 3, 34);
+  // With little sky to spare, the buildings step apart to leave room for the title.
+  const gap = w >= 300 && h < 245 ? clamp(c - 92, 34, 78) : clamp(Math.round((w - 164) / 6), 3, 34);
   return {
     ground, c,
     post: { x: c - gap - 74, y: ground - 66, w: 74, h: 66 },
@@ -19,7 +20,7 @@ export function villageLayout(w: number, h: number) {
 }
 
 /** The tree shrinks on short screens so its star never hides behind the title. */
-const treeHeight = (w: number, ground: number) => (w < 260 ? clamp(ground - 40, 60, 92) : clamp(ground - 96, 54, 84));
+const treeHeight = (w: number, ground: number) => (w < 260 ? clamp(ground - 40, 60, 92) : clamp(ground - 118, 42, 84));
 
 function hut(ctx: Ctx, x: number, ground: number, w: number, h: number, wall: string, roof: string, lit: boolean, seed: number) {
   const r = rng(seed);
