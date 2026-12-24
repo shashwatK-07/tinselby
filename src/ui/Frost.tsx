@@ -9,7 +9,7 @@ type Row = { canvas: HTMLCanvasElement; spikes: Spike[]; max: number; draw: () =
 const rows = new Set<Row>();
 
 /** Icicles along the top edge of the nearest positioned parent. Purely decorative. */
-export function Ice({ max: most = 18, className = 'top-0' }: { max?: number; className?: string }) {
+export function Ice({ max: most = 18 }: { max?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const { snow } = useMotionPrefs();
   useEffect(() => {
@@ -39,13 +39,15 @@ export function Ice({ max: most = 18, className = 'top-0' }: { max?: number; cla
     ro.observe(host); fit(); rows.add(row);
     return () => { ro.disconnect(); rows.delete(row); };
   }, [snow, most]);
-  return snow ? <span aria-hidden="true" className={`pointer-events-none absolute inset-x-0 overflow-hidden ${className}`}><canvas ref={ref} className="block max-w-none" style={{ imageRendering: 'pixelated' }} /></span> : null;
+  return snow ? <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 overflow-hidden"><canvas ref={ref} className="block max-w-none" style={{ imageRendering: 'pixelated' }} /></span> : null;
 }
 
 type Bit = { kind: 'drop' | 'ember' | 'shard'; x: number; y: number; vx: number; vy: number; age: number; life: number; size: number; color: string; /** where it started, and how deep into the snow it settles */ from: number; sink: number };
 type Faller = { art: HTMLCanvasElement; x: number; y: number; vy: number; vx: number; spin: number; turn: number; age: number; heat: number; size: number; from: number; sink: number };
 const ICES = ['#f2fafd', '#cfe9f5', '#a8d6ec', '#7fb6d8', '#68a0c8'], FIRES = ['#fff3c4', '#f6c453', '#e07b39'];
 const REGROW = 12;
+/** How far the warmth carries in screen pixels, and how fast it melts. Fingers are wide and keep moving. */
+const MOUSE = { far: 30, speed: 1 }, FINGER = { far: 44, speed: 3 };
 const any = (a: number, b: number) => a + Math.random() * (b - a);
 
 /** The torch, its warmth, and everything that comes loose. Sleeps when nothing is happening. */
@@ -63,7 +65,8 @@ export function FrostLayer() {
     const size = () => { canvas.width = Math.ceil(innerWidth / ICE); canvas.height = Math.ceil(innerHeight / ICE); canvas.style.width = `${canvas.width * ICE}px`; canvas.style.height = `${canvas.height * ICE}px`; };
     const near = () => {
       if (!at || at.target?.closest('dialog')) return false;
-      for (const r of rows) { const b = r.canvas.getBoundingClientRect(); if (at.x >= b.left && at.x <= b.right && at.y >= b.top - 6 && at.y <= b.bottom + 14) return true; }
+      const below = at.touch ? 30 : 14;
+      for (const r of rows) { const b = r.canvas.getBoundingClientRect(); if (at.x >= b.left && at.x <= b.right && at.y >= b.top - 6 && at.y <= b.bottom + below) return true; }
       // Keep it lit while chasing one on its way down.
       return fallers.some((f) => Math.hypot(at!.x / ICE - f.x, at!.y / ICE - f.y) < 16);
     };
@@ -92,6 +95,7 @@ export function FrostLayer() {
       shatter(f.size);
     };
     const warm = (dt: number, x: number, y: number, hot: boolean) => {
+      const { far, speed } = at?.touch ? FINGER : MOUSE;
       for (const r of rows) {
         const b = r.canvas.getBoundingClientRect(); let dirty = false;
         for (const s of r.spikes) {
@@ -103,10 +107,10 @@ export function FrostLayer() {
           }
           const cx = b.left + (s.x + s.w / 2) * ICE, top = b.top + LIP * ICE, tip = top + reach(s) * ICE;
           const d = hot ? Math.hypot(x - cx, y - Math.max(top, Math.min(tip, y))) : 999, was = s.heat;
-          s.heat = d < 30 ? s.heat + (dt * (1 - d / 42)) / (0.8 + s.len * 0.045) : Math.max(0, s.heat - dt * 0.25);
+          s.heat = d < far ? s.heat + (dt * speed * (1 - d / (far * 1.4))) / (0.8 + s.len * 0.045) : Math.max(0, s.heat - dt * 0.25);
           if (s.heat !== was) dirty = true;
           const fx = cx / ICE, fy = tip / ICE;
-          if (s.heat > 0.2 && d < 30 && (s.drip -= dt) <= 0) {
+          if (s.heat > 0.2 && d < far && (s.drip -= dt) <= 0) {
             s.drip = any(0.18, 0.5) * (1.4 - s.heat);
             bits.push({ kind: 'drop', x: fx, y: fy, from: fy, sink: Math.random(), vx: 0, vy: 4, age: 0, life: 4, size: s.len > 6 ? 2 : 1, color: ICES[1 + Math.floor(Math.random() * 2)] });
             if (plip <= 0) { drip(); plip = 0.16; }

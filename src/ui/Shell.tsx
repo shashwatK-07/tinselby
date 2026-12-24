@@ -18,13 +18,14 @@ function Switch({ on, icon, off, label, onClick }: { on: boolean; icon: GlyphNam
   );
 }
 
+/** Can't be selected or scrolled from, so a finger can sweep along the icicles. */
 export function Header({ over, bare, children }: { over?: boolean; /** the page already shows the wordmark */ bare?: boolean; children?: ReactNode }) {
   const { snow, sound } = usePrefs(), music = useMusic();
   return (
-    <header className={`${over ? 'absolute inset-x-0 top-0 z-20' : 'relative'} text-paper-200`}>
+    <header className={`${over ? 'absolute inset-x-0 top-0 z-20' : 'relative'} touch-none text-paper-200 select-none [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none]`}>
       <Ice max={over ? 25 : 16} />
       <div className="relative mx-auto flex max-w-6xl items-center gap-1 px-4 py-2 sm:px-6">
-        <a href="#/" aria-hidden={bare} tabIndex={bare ? -1 : undefined} className={`${bare ? 'invisible' : ''} mr-auto font-carol text-[34px] leading-none text-paper-100 no-underline hover:text-butter-200`}>Tinselby</a>
+        <a href="#/" draggable={false} aria-hidden={bare} tabIndex={bare ? -1 : undefined} className={`${bare ? 'invisible' : ''} mr-auto font-carol text-[34px] leading-none text-paper-100 no-underline hover:text-butter-200`}>Tinselby</a>
         {children}
         <Switch on={snow} icon="snow" label={snow ? 'Snow and icicles are out. Clear them away' : 'Bring back the snow and icicles'} onClick={() => setPrefs({ snow: !snow })} />
         <Switch on={music} icon="music" label={music ? 'Music is playing. Stop it' : 'Play music'} onClick={() => setMusic(!music)} />

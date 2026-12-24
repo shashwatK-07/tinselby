@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { getPrefs, setPrefs } from './prefs';
+import { openAudio, wakeSfx } from './sfx';
 import { CAROLS, carol, wander, type Note, type Piece } from './tunes';
 
 /** Everything is synthesised here: a felt piano, a small bell and a warm hum in a big snowy room. */
@@ -41,6 +42,7 @@ let piece: Piece | undefined, from = 0, next = 0, turn = 0, playing = false;
 let resting: ReturnType<typeof setTimeout> | undefined;
 const songs = [...CAROLS].sort(() => Math.random() - 0.5);
 const listeners = new Set<() => void>();
+const tell = () => listeners.forEach((l) => l());
 
 function tend() {
   if (!ac || !desk || ac.state !== 'running') return;
@@ -56,28 +58,33 @@ function tend() {
 /** Browsers only allow sound after a tap or key press, so this is called from one. */
 function refresh() {
   const want = getPrefs().music && !document.hidden && (!!ac || !!navigator.userActivation?.isActive || !('userActivation' in navigator));
+  // Phones cut the sound for calls, locking and switching apps, and may only give it back on a tap.
+  if (want && playing && ac!.state !== 'running') void ac!.resume().catch(() => {});
   if (want === playing) return;
   try {
     if (want) {
-      if (!ac) { ac = new AudioContext(); desk = room(ac); desk.master.gain.value = 0; setInterval(tend, 400); ac.onstatechange = tend; }
+      if (!ac) { ac = openAudio(); desk = room(ac); desk.master.gain.value = 0; setInterval(tend, 400); ac.onstatechange = () => { tend(); tell(); }; }
       clearTimeout(resting); void ac.resume().catch(() => {});
     }
     desk!.master.gain.cancelScheduledValues(ac!.currentTime);
     desk!.master.gain.setTargetAtTime(want ? VOLUME : 0, ac!.currentTime, want ? 0.8 : 0.15);
     if (!want) resting = setTimeout(() => void ac!.suspend(), 700);
-    playing = want; listeners.forEach((l) => l());
+    playing = want; tell();
   } catch { /* no audio device */ }
 }
 
 export function setMusic(on: boolean) { setPrefs({ music: on }); refresh(); }
 
 export function startMusicOnFirstTouch() {
+  for (const type of ['touchend', 'click', 'keydown']) window.addEventListener(type, wakeSfx, true);
   window.addEventListener('click', refresh);
-  // Enter on a button also clicks it; leave that to the click, or the music switch would undo itself.
-  window.addEventListener('keydown', (e) => { if (!(e.target as Element).closest?.('button, a, summary')) refresh(); });
+  // A tap or Enter on a button also clicks it; leave that to the click, or the music switch would undo itself.
+  // Touches matter on their own because iPhones send no click for a tap on plain scenery.
+  const early = (e: Event) => { if (!(e.target as Element).closest?.('button, a, summary')) refresh(); };
+  window.addEventListener('keydown', early); window.addEventListener('touchend', early);
   document.addEventListener('visibilitychange', refresh);
 }
 
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 /** Whether music is really playing, not just wanted. */
-export const useMusic = () => useSyncExternalStore(subscribe, () => playing);
+export const useMusic = () => useSyncExternalStore(subscribe, () => playing && ac?.state === 'running');

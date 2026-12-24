@@ -2,6 +2,20 @@ import { getPrefs } from './prefs';
 
 /** Tiny square-wave blips, and ice. */
 let ac: AudioContext | undefined;
+
+export function openAudio() {
+  // Without this an iPhone treats us like a ringtone, and its silent switch mutes everything.
+  const session = (navigator as { audioSession?: { type: string } }).audioSession;
+  if (session) try { session.type = 'playback'; } catch { /* not allowed here */ }
+  return new AudioContext();
+}
+
+/** Called from taps and key presses. Icicles break between taps, when an iPhone won't let sound start. */
+export function wakeSfx() {
+  if (!getPrefs().sound || navigator.userActivation?.isActive === false) return;
+  try { ac ??= openAudio(); if (ac.state !== 'running') void ac.resume().catch(() => {}); } catch { /* no audio device */ }
+}
+
 type Note = [freq: number, at: number, len: number];
 const TUNES = {
   tick: [[660, 0, 0.04]],
@@ -15,7 +29,15 @@ const TUNES = {
 function sounding(play: (ac: AudioContext) => void) {
   // Before the first tap browsers hold sounds back, then let them all out at once. Skip them instead.
   if (!getPrefs().sound || navigator.userActivation?.hasBeenActive === false) return;
-  try { ac ??= new AudioContext(); void ac.resume(); play(ac); } catch { /* no audio device */ }
+  try {
+    ac ??= openAudio();
+    if (ac.state !== 'running') {
+      void ac.resume().catch(() => {});
+      // Still held back, so this would only pile up and burst out later.
+      if (!navigator.userActivation?.isActive) return;
+    }
+    play(ac);
+  } catch { /* no audio device */ }
 }
 
 export function sfx(name: keyof typeof TUNES) {
