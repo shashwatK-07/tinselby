@@ -22,7 +22,7 @@ export function Header({ over, bare, children }: { over?: boolean; /** the page 
   const { snow, sound } = usePrefs(), music = useMusic();
   return (
     <header className={`${over ? 'absolute inset-x-0 top-0 z-20' : 'relative'} text-paper-200`}>
-      <Ice />
+      <Ice max={over ? 25 : 16} />
       <div className="relative mx-auto flex max-w-6xl items-center gap-1 px-4 py-2 sm:px-6">
         <a href="#/" aria-hidden={bare} tabIndex={bare ? -1 : undefined} className={`${bare ? 'invisible' : ''} mr-auto font-carol text-[34px] leading-none text-paper-100 no-underline hover:text-butter-200`}>Tinselby</a>
         {children}

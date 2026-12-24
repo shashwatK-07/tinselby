@@ -2,29 +2,31 @@ import { useEffect, useRef } from 'react';
 import { useMotionPrefs } from '../lib/prefs';
 import { drip, shatter } from '../lib/sfx';
 import { makeCanvas } from '../pixel/draw';
-import { drawLip, drawSpike, FLAME, growSpikes, ICE, reach, torches, type Clear, type Spike } from '../pixel/ice';
+import { drawLip, drawSpike, FLAME, growSpikes, ICE, LIP, reach, torches, type Clear, type Spike } from '../pixel/ice';
 
 type Row = { canvas: HTMLCanvasElement; spikes: Spike[]; max: number; draw: () => void };
 const rows = new Set<Row>();
 
 /** Icicles along the top edge of the nearest positioned parent. Purely decorative. */
-export function Ice({ max = 17, className = 'top-0' }: { max?: number; className?: string }) {
+export function Ice({ max: most = 18, className = 'top-0' }: { max?: number; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const { snow } = useMotionPrefs();
   useEffect(() => {
     if (!snow) return;
     const canvas = ref.current!, ctx = canvas.getContext('2d')!, host = canvas.parentElement!.parentElement!;
+    // Shorter windows put the title higher, so the ice stops sooner.
+    const max = Math.min(most, Math.floor(innerHeight * 0.037));
     const row: Row = { canvas, spikes: [], max, draw: () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       drawLip(ctx, canvas.width, canvas.height);
-      for (const s of row.spikes) if (s.grown > 0) drawSpike(ctx, s, s.x + (s.heat > 0.7 ? Math.round(Math.random() * 2 - 1) : 0), 2);
+      for (const s of row.spikes) if (s.grown > 0) drawSpike(ctx, s, s.x + (s.heat > 0.7 ? Math.round(Math.random() * 2 - 1) : 0), LIP);
     } };
     let last = 0;
     const fit = () => {
       const width = Math.ceil(host.clientWidth / ICE);
       if (!width || width === last) return;
-      last = width; canvas.width = width; canvas.height = max + 4;
-      canvas.style.width = `${width * ICE}px`; canvas.style.height = `${(max + 4) * ICE}px`;
+      last = width; canvas.width = width; canvas.height = max + LIP + 2;
+      canvas.style.width = `${width * ICE}px`; canvas.style.height = `${(max + LIP + 2) * ICE}px`;
       const box = host.getBoundingClientRect();
       // Only stubby ones above links and buttons, so nothing gets harder to read.
       const clear: Clear[] = [...(host.tagName === 'HEADER' ? host.querySelectorAll('a:not([aria-hidden=true]), button') : [])].map((el) => {
@@ -35,7 +37,7 @@ export function Ice({ max = 17, className = 'top-0' }: { max?: number; className
     const ro = new ResizeObserver(fit);
     ro.observe(host); fit(); rows.add(row);
     return () => { ro.disconnect(); rows.delete(row); };
-  }, [snow, max]);
+  }, [snow, most]);
   return snow ? <span aria-hidden="true" className={`pointer-events-none absolute inset-x-0 overflow-hidden ${className}`}><canvas ref={ref} className="block max-w-none" style={{ imageRendering: 'pixelated' }} /></span> : null;
 }
 
@@ -72,7 +74,7 @@ export function FrostLayer() {
       lit = el; frame = f; el?.style.setProperty('cursor', cursors[f], 'important');
     };
     const smash = (f: Faller) => {
-      const n = 12 + Math.round(f.size * 1.6);
+      const n = 14 + Math.round(f.size * 1.7);
       for (let i = 0; i < n; i++) bits.push({ kind: 'shard', x: f.x + any(-2, 2), y: Math.min(f.y, canvas.height - 2), vx: any(-55, 55), vy: any(-95, -15), age: 0, life: any(0.5, 1.15), size: i < n / 4 ? 3 : i < n / 2 ? 2 : 1, color: ICES[i % ICES.length] });
       shatter(f.size);
     };
@@ -86,9 +88,9 @@ export function FrostLayer() {
             if (Math.round(g * s.len) !== Math.round(s.grown * s.len) || g === 1) dirty = true;
             s.grown = g; continue;
           }
-          const cx = b.left + (s.x + s.w / 2) * ICE, top = b.top + 2 * ICE, tip = top + reach(s) * ICE;
+          const cx = b.left + (s.x + s.w / 2) * ICE, top = b.top + LIP * ICE, tip = top + reach(s) * ICE;
           const d = hot ? Math.hypot(x - cx, y - Math.max(top, Math.min(tip, y))) : 999, was = s.heat;
-          s.heat = d < 30 ? s.heat + (dt * (1 - d / 42)) / (0.8 + s.len * 0.055) : Math.max(0, s.heat - dt * 0.25);
+          s.heat = d < 30 ? s.heat + (dt * (1 - d / 42)) / (0.8 + s.len * 0.045) : Math.max(0, s.heat - dt * 0.25);
           if (s.heat !== was) dirty = true;
           const fx = cx / ICE, fy = tip / ICE;
           if (s.heat > 0.2 && d < 30 && (s.drip -= dt) <= 0) {

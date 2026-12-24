@@ -30,27 +30,40 @@ export function sfx(name: keyof typeof TUNES) {
 }
 
 const any = (a: number, b: number) => a + Math.random() * (b - a);
-let hiss: AudioBuffer | undefined;
+const grit = new WeakMap<BaseAudioContext, AudioBuffer>();
 
-/** Ice breaking: a crunch of short noise grains, then glassy pings scattering away. Bigger ice sounds lower. */
-export function shatter(size: number) {
-  sounding((ac) => {
-    const now = ac.currentTime, deep = Math.min(1, size / 14);
-    if (!hiss) { hiss = ac.createBuffer(1, ac.sampleRate / 2, ac.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-    for (let i = 0; i < 9; i++) {
-      const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), t = now + (i ? any(0.005, 0.15) : 0), len = i ? any(0.012, 0.04) : 0.07;
-      s.buffer = hiss; f.type = 'bandpass'; f.frequency.value = any(2200, 6500) * (1.25 - deep * 0.5); f.Q.value = 1.1;
-      g.gain.setValueAtTime(i ? any(0.05, 0.13) : 0.2, t); g.gain.exponentialRampToValueAtTime(0.0005, t + len);
-      s.connect(f).connect(g).connect(ac.destination); s.start(t, any(0, 0.4)); s.stop(t + len);
-    }
-    for (let i = 0; i < 8 + Math.round(deep * 7); i++) {
-      const o = ac.createOscillator(), g = ac.createGain(), t = now + 0.02 + Math.random() ** 1.6 * 0.6, len = any(0.09, 0.32);
-      o.frequency.value = any(2600, 7200) * (1.15 - deep * 0.3);
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(any(0.008, 0.028) * (1 - (t - now) * 0.9), t + 0.002); g.gain.exponentialRampToValueAtTime(0.0002, t + len);
-      o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len);
-    }
-  });
+/** Ice breaking: a sharp crack, a dense gravelly crunch, and a little glass scattering after. Bigger ice is deeper and longer. */
+export function shatterInto(ac: BaseAudioContext, size: number) {
+  const now = ac.currentTime, deep = Math.min(1, size / 22);
+  let noise = grit.get(ac);
+  if (!noise) {
+    grit.set(ac, (noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate)));
+    // Mostly silence with sudden spikes, which is what makes a crunch crunchy rather than hissy.
+    const d = noise.getChannelData(0); let e = 0;
+    for (let i = 0; i < d.length; i++) { if (Math.random() < 0.012) e = Math.random() ** 0.5; d[i] = (Math.random() * 2 - 1) * (0.1 + e); e *= 0.965; }
+  }
+  const drive = ac.createWaveShaper(), out = ac.createGain();
+  drive.curve = Float32Array.from({ length: 257 }, (_, i) => Math.tanh(((i - 128) / 128) * 3.2));
+  out.gain.value = 0.26; drive.connect(out).connect(ac.destination);
+  const grain = (t: number, len: number, hz: number, q: number, loud: number) => {
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = noise!; f.type = 'bandpass'; f.frequency.value = hz; f.Q.value = q;
+    g.gain.setValueAtTime(loud, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+    s.connect(f).connect(g).connect(drive); s.start(t, any(0, 0.7)); s.stop(t + len);
+  };
+  grain(now, 0.05, 3200, 0.5, 1.6);
+  grain(now, 0.13 + deep * 0.08, 560 - deep * 220, 0.6, 2.6);
+  // Bites come thick at first and thin out, like a boot through crusted snow.
+  const bites = 20 + Math.round(deep * 16), span = 0.26 + deep * 0.2;
+  for (let i = 0; i < bites; i++) { const k = Math.random() ** 1.5; grain(now + 0.012 + k * span, any(0.014, 0.05), any(420, 2900) * (1.2 - deep * 0.4), any(0.8, 2.2), any(0.6, 1.5) * (1 - k * 0.6)); }
+  for (let i = 0; i < 6 + Math.round(deep * 5); i++) {
+    const o = ac.createOscillator(), g = ac.createGain(), t = now + 0.06 + Math.random() ** 1.4 * 0.6, len = any(0.07, 0.24);
+    o.frequency.value = any(2600, 6400) * (1.15 - deep * 0.3);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(any(0.006, 0.018), t + 0.002); g.gain.exponentialRampToValueAtTime(0.0002, t + len);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len);
+  }
 }
+export function shatter(size: number) { sounding((ac) => shatterInto(ac, size)); }
 
 export function drip() {
   sounding((ac) => {
