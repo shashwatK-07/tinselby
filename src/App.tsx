@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { useRoute } from './lib/router';
 import Landing from './pages/Landing';
+import { FrostLayer } from './ui/Frost';
 import { Loading } from './ui/kit';
 import { PracticeRibbon } from './ui/Practice';
 import { Toasts } from './ui/Toasts';
@@ -20,6 +21,7 @@ export default function App() {
       <Suspense fallback={<Loading />}>
         {page === 'new' ? <NewExchange key={arg} kind={arg} /> : page === 'join' ? <Join code={arg} /> : page === 'x' && arg ? <Exchange key={arg} id={arg} tab={tab} /> : page === 'return' && arg ? <Return key={arg} code={arg} /> : page === 'workshop' ? <Workshop /> : <Landing />}
       </Suspense>
+      <FrostLayer />
       <Toasts />
     </>
   );

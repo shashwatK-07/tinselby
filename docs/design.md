@@ -92,6 +92,9 @@ Interface pieces move smoothly for 150 to 300ms with a small settle at the end.
 - One big moment: opening your present. It gets about two seconds.
 - `prefers-reduced-motion` freezes scenes on a finished frame and swaps the
   reveal for a simple fade. There is also a snow switch in the header.
+- Icicles hang from the header, the room banner and the tab bar. The pointer becomes a
+  torch near them; warmth makes them drip, fall and shatter, and they grow back. With
+  reduced motion they simply hang there. The snow switch clears them.
 - Scenes stop drawing when off-screen or in a background tab.
 
 ## 7. Pages

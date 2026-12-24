@@ -15,6 +15,7 @@ import { Reveal } from '../ui/Reveal';
 import { Footer, Header, Wall } from '../ui/Shell';
 import { Shelf, TradingTable, describeMove } from '../ui/Table';
 import { say, sayOops } from '../ui/Toasts';
+import { Ice } from '../ui/Frost';
 import { InviteCard, Villagers } from '../ui/Villagers';
 import { Wishlist } from '../ui/Wishlist';
 
@@ -91,7 +92,7 @@ function Room({ view, reload, tab }: { view: View; reload: () => Promise<void>; 
     <Wall place={santa ? 'post' : 'trade'} title={x.name}>
       <div className={santa ? 'bg-pine-900' : 'bg-night-900'}><Header /></div>
       <Stage className="h-[176px] border-y-3 border-line sm:h-[252px]" scale={roomScale} label={`${santa ? 'The post office' : 'The trading post'}, with ${view.people.map((p) => p.name).join(', ')} standing on the rug.`}
-        paint={(c, f) => (santa ? paintPostOffice(c, f, guests) : paintTradingPost(c, f, guests, stock))} />
+        paint={(c, f) => (santa ? paintPostOffice(c, f, guests) : paintTradingPost(c, f, guests, stock))}><Ice max={9} /></Stage>
       <main ref={top} className="mx-auto w-full max-w-6xl scroll-mt-2 px-3 pt-6 pb-10 sm:px-6">
         <div className="on-wall flex flex-wrap items-center justify-between gap-x-8 gap-y-5 px-1">
           <div className="min-w-0 flex-1 basis-72">
@@ -102,7 +103,7 @@ function Room({ view, reload, tab }: { view: View; reload: () => Promise<void>; 
           </div>
           <div className={x.status === 'playing' ? 'max-sm:hidden' : ''}><TownClock to={x.event_at} size="small" /></div>
         </div>
-        <div className="mt-7 mb-5 border-line md:border-b-3">{nav(false)}</div>
+        <div className="relative mt-7 mb-5 border-line md:border-b-3">{nav(false)}<div className="absolute inset-x-0 top-full max-md:hidden"><Ice max={5} className="top-[3px]" /></div></div>
         <div key={here} className="page-in">
           {here === 'present' && <Present view={view} reload={reload} />}
           {here === 'table' && (view.game ? <TradingTable view={view} reload={reload} /> : <Shelf view={view} />)}
