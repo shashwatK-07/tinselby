@@ -1,22 +1,37 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Backend } from './api';
+import { steadyStorage, wasUnsigned } from './session';
+
+const KEY = 'tinselby.session';
+const OFFLINE = 'Failed to fetch';
 
 /** Supabase. Visitors get an anonymous account the first time they do something. */
 export function openLive(url: string, key: string): Backend {
-  const sb = createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'tinselby.session' } });
-  let signing: Promise<void> | undefined;
-  const signIn = () => (signing ??= (async () => {
+  const storage = steadyStorage();
+  const sb = createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: KEY, storage } });
+  let signing: Promise<string> | undefined;
+
+  /** The guest's token, checked every time. Without one, Supabase would quietly send the request as nobody. */
+  const token = () => (signing ??= (async () => {
     const { data } = await sb.auth.getSession();
-    if (data.session) return;
-    const { error } = await sb.auth.signInAnonymously();
-    if (error) throw new Error(/disabled/i.test(error.message) ? 'The town gate is locked: anonymous sign-ins are switched off in Supabase.' : error.message);
-  })().catch((e) => { signing = undefined; throw e; }));
+    if (data.session) return data.session.access_token;
+    // Still on file but couldn't be renewed: the connection is down. A new account here would lose their place.
+    if (await storage.getItem(KEY)) throw new Error(OFFLINE);
+    const { data: fresh, error } = await sb.auth.signInAnonymously();
+    if (error) throw new Error(/disabled/i.test(error.message) ? 'The town gate is locked: anonymous sign-ins are switched off in Supabase.'
+      : error.status === 429 ? 'A lot of guests are arriving at once. Wait a few minutes, then try again.' : error.message);
+    return fresh.session!.access_token;
+  })().finally(() => { signing = undefined; }));
 
   return {
     known: async () => !!(await sb.auth.getSession()).data.session,
     async rpc(fn, args) {
-      await signIn();
-      const { data, error } = await sb.rpc(fn, args);
+      const call = async () => sb.rpc(fn, args).setHeader('Authorization', `Bearer ${await token()}`);
+      let { data, error, status } = await call();
+      if (error && wasUnsigned(error, status)) {
+        await sb.auth.refreshSession();
+        ({ data, error, status } = await call());
+      }
       if (error) throw new Error(error.message);
       return data;
     },
