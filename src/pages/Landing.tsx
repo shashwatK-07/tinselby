@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { api } from '../data/api';
+import { api, liveAvailable, practising, setPractice } from '../data/api';
 import { normaliseCode, shortDate } from '../lib/format';
 import { go } from '../lib/router';
 import type { Summary } from '../lib/types';
@@ -112,6 +112,7 @@ export default function Landing() {
               <LinkButton href="#/new" tone="berry" icon="gift">Start an exchange</LinkButton>
               <LinkButton href="#/join" icon="key">I have a code</LinkButton>
             </div>
+            {liveAvailable && !practising && <button type="button" className="pointer-events-auto mt-3 min-h-11 px-3 text-paper-200 underline underline-offset-4 hover:text-butter-200" onClick={() => setPractice(true)}>or wander the practice town first</button>}
           </div>
         </Hero>
         <Header over bare />
